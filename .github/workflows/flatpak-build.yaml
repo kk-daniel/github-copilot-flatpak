@@ -171,6 +171,10 @@ jobs:
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
       options: --privileged
+      # Keep the preinstalled SDK and its OSTree repo off the container
+      # overlay, where SDK updates can fail with "Invalid cross-device link".
+      volumes:
+        - /var/lib/flatpak
     permissions:
       contents: read
     needs: extract-version
