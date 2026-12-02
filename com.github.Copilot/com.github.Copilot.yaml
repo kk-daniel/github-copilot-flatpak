@@ -2,9 +2,9 @@ app-id: com.github.Copilot
 # GitHub Copilot is a Tauri app: its UI is WebKitGTK 4.1 rather than a bundled
 # Chromium, so it needs the GNOME runtime instead of the Electron BaseApp. The
 # SDK rather than the Platform, because the agent runs git and other developer
-# tools inside the sandbox. GNOME 50 is the last release on freedesktop 25.08,
-# which is the branch the com.visualstudio.code.tool extensions are built for;
-# a GNOME bump has to move the two extension versions below with it.
+# tools inside the sandbox. The two extension versions below are not the GNOME
+# version but the freedesktop-sdk branch it is built on;
+# check-extension-versions.py fails the build when they disagree.
 runtime: org.gnome.Sdk
 runtime-version: "51"
 sdk: org.gnome.Sdk
@@ -15,13 +15,13 @@ add-extensions:
   com.visualstudio.code.tool:
     directory: tools
     subdirectories: true
-    version: '25.08'
+    version: '26.08'
     add-ld-path: lib
     no-autodownload: true
     autodelete: false
   org.freedesktop.Sdk.Extension.node24:
     directory: lib/sdk/node24
-    version: '25.08'
+    version: '26.08'
     add-ld-path: lib
     no-autodownload: false
     autodelete: false

@@ -13,8 +13,9 @@
       "automerge": true
     },
     {
-      "description": "GNOME runtime. Held for approval on the Dependency Dashboard: GNOME 51 moves to freedesktop 26.08, and the com.visualstudio.code.tool and node24 extension versions in the manifest have to move with it by hand -- and the VS Code tool extensions are only published up to 25.08.",
-      "matchPackageNames": ["org.gnome.Sdk"],
+      "description": "GNOME runtime and the freedesktop-sdk branch it is built on, which is what the extension versions follow. Grouped because they only make sense together: approve once the GNOME release built on the new branch is out, and check-extension-versions.py fails the build if they disagree. Held for approval on the Dependency Dashboard: a bump drops every installed tool and SDK extension until it is reinstalled on the new branch, and the VS Code tool extensions reach a new branch months after the SDK does.",
+      "groupName": "runtime",
+      "matchPackageNames": ["org.gnome.Sdk", "org.freedesktop.Sdk"],
       "dependencyDashboardApproval": true
     }
   ],
@@ -48,6 +49,22 @@
       "depNameTemplate": "org.gnome.Sdk",
       "datasourceTemplate": "custom.flathub-runtime",
       "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "freedesktop-sdk branch the GNOME runtime is built on: the add-extensions versions in the manifest and the install commands in the docs",
+      "managerFilePatterns": [
+        "/\\/com\\.github\\.Copilot\\.yaml$/",
+        "/^README\\.md$/",
+        "/\\/copilot\\.sh$/"
+      ],
+      "matchStrings": [
+        "\\n    version: '(?<currentValue>[\\d.]+)'",
+        "(?:com\\.visualstudio\\.code\\.tool|org\\.freedesktop\\.Sdk\\.Extension)\\.[\\w-]+//(?<currentValue>\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "org.freedesktop.Sdk",
+      "datasourceTemplate": "custom.flathub-freedesktop-runtime",
+      "versioningTemplate": "loose"
     }
   ],
   "customDatasources": {
@@ -56,6 +73,13 @@
       "format": "json",
       "transformTemplates": [
         "{ \"releases\": $each($$, function($v, $k) { $k })[$contains(\"org.gnome.Sdk/x86_64/\")] ~> $map(function($k) { { \"version\": $split($k, \"/\")[2] } }) }"
+      ]
+    },
+    "flathub-freedesktop-runtime": {
+      "defaultRegistryUrlTemplate": "https://flathub.org/api/v2/runtimes",
+      "format": "json",
+      "transformTemplates": [
+        "{ \"releases\": $each($$, function($v, $k) { $k })[$contains(\"org.freedesktop.Sdk/x86_64/\")] ~> $map(function($k) { { \"version\": $split($k, \"/\")[2] } }) }"
       ]
     }
   }

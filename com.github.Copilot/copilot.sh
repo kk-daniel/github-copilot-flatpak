@@ -46,7 +46,7 @@ ensure_git_config() {
 # Tool extensions land at /app/tools/<name> via the com.visualstudio.code.tool
 # extension point declared in the manifest, so the Flathub extensions built for
 # VS Code work here unmodified:
-#   flatpak install flathub com.visualstudio.code.tool.podman//25.08
+#   flatpak install flathub com.visualstudio.code.tool.podman//26.08
 # Nothing gates this -- as in VS Code's launcher, whatever is mounted is wired up.
 enable_tool_extensions() {
   local python_sitedir tool_dir tool_bindir tool_pythondir
@@ -83,7 +83,7 @@ PYTHON
 # FLATPAK_ENABLE_SDK_EXT takes a comma-separated list of short names -- golang,
 # not org.freedesktop.Sdk.Extension.golang -- or "*" for everything installed:
 #
-#   flatpak install flathub org.freedesktop.Sdk.Extension.golang//25.08
+#   flatpak install flathub org.freedesktop.Sdk.Extension.golang//26.08
 #   flatpak run --env=FLATPAK_ENABLE_SDK_EXT=golang com.github.Copilot
 #
 # Unset enables nothing, which is the right default: these are toolchains the

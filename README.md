@@ -162,19 +162,19 @@ complete; update the Flatpak instead.
 
 The sandbox ships Git (from the GNOME SDK) and Node (through the auto-installed
 `org.freedesktop.Sdk.Extension.node24`, so `npx`-based MCP servers work). VS
-Code tool extensions such as `podman`, `fish` and `git-lfs` are detected
-automatically under `/app/tools` — note the `//25.08` branch, which has to
-match:
+Code tool extensions such as `podman` are detected automatically under
+`/app/tools` — note the branch, which has to match the manifest (`fish` and
+`git-lfs` are not published for it yet):
 
 ```sh
-flatpak install flathub com.visualstudio.code.tool.podman//25.08
+flatpak install flathub com.visualstudio.code.tool.podman//26.08
 ```
 
 SDK extensions are opt-in through `FLATPAK_ENABLE_SDK_EXT`, as a
 comma-separated list of short names or `*` for everything installed:
 
 ```sh
-flatpak install flathub org.freedesktop.Sdk.Extension.golang//25.08
+flatpak install flathub org.freedesktop.Sdk.Extension.golang//26.08
 flatpak run --env=FLATPAK_ENABLE_SDK_EXT=golang com.github.Copilot
 ```
 
@@ -206,10 +206,11 @@ when set, for the higher API rate limit. `--print-version` prints
 `copilot=<version>` without touching the network; CI uses it to check that
 refreshing the pins did not move the version.
 
-The GNOME runtime is tracked too, but each bump waits for approval on the
-Dependency Dashboard: GNOME 51 moves to freedesktop 26.08, and the `25.08`
-extension versions in the manifest have to move with it by hand — while the VS
-Code tool extensions are only published up to 25.08.
+The GNOME runtime is tracked too, grouped with the freedesktop-sdk branch its
+extension versions follow. The group waits for approval on the Dependency
+Dashboard: a bump drops every installed extension until it is reinstalled on
+the new branch, and the VS Code tool extensions reach a new branch months late.
+`check-extension-versions.py` fails the build if the two disagree.
 
 ## CI
 
