@@ -5,6 +5,7 @@ app_ref=${1:?Pass the installed Flatpak ref as APP_ID//BRANCH}
 test_dir=$(mktemp -d)
 instance_file="$test_dir/instance"
 app_pid=
+test_helper=
 
 # Use a private Wayland display. The Copilot launch is its only application.
 export XDG_RUNTIME_DIR="$test_dir/runtime"
@@ -25,6 +26,9 @@ cleanup() {
   fi
   kill "$weston_pid" 2>/dev/null || true
   wait "$weston_pid" 2>/dev/null || true
+  if [[ -n "$test_helper" ]]; then
+    rm -f -- "$test_helper"
+  fi
   rm -rf "$test_dir"
 }
 trap cleanup EXIT
@@ -39,6 +43,29 @@ fail() {
   done
   exit 1
 }
+
+# One-off PR diagnostic. The bundle was already generated from the pristine
+# install. Only the runner's installed checkout receives this executable.
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+  location=$(flatpak --user info --show-location "$app_ref")
+  helper_path="$location/files/extra/copilot/bin/github-app-host-spawn"
+  if [[ -e "$helper_path" || -L "$helper_path" ]]; then
+    fail 'Expected the test installation to lack github-app-host-spawn.'
+  fi
+  permissions=$(flatpak --user info --show-permissions "$app_ref")
+  printf 'Flatpak permissions for the diagnostic:\n%s\n' "$permissions"
+  if grep -Eq '^org\.freedesktop\.(Flatpak|\*)=(own|talk)$|^sockets=(.*;)?session-bus(;|$)' <<< "$permissions"; then
+    fail 'Unexpected host session bus access in the diagnostic installation.'
+  fi
+  cc -x c -o "$test_dir/github-app-host-spawn" - <<'C'
+int main(void) {
+    return 73;
+}
+C
+  test_helper="$helper_path"
+  install -m 755 "$test_dir/github-app-host-spawn" "$test_helper"
+  echo 'Installed the test-only host-spawn stub in the runner checkout.'
+fi
 
 deadline=$((SECONDS + 10))
 until [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; do
@@ -73,6 +100,9 @@ while (( SECONDS < deadline )); do
     END { exit !(mapped || window) }
   ' "$test_dir/scene" && kill -0 "$app_pid" 2>/dev/null; then
     echo 'GitHub Copilot opened a Wayland window.'
+    if [[ -n "$test_helper" ]]; then
+      fail 'Diagnostic passed with the stub. The unmodified package still lacks the upstream helper.'
+    fi
     exit 0
   fi
   sleep 0.25
