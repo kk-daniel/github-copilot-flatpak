@@ -6,6 +6,7 @@ test_dir=$(mktemp -d)
 instance_file="$test_dir/instance"
 app_pid=
 test_helper=
+portal_pid=
 
 # Use a private Wayland display. The Copilot launch is its only application.
 export XDG_RUNTIME_DIR="$test_dir/runtime"
@@ -26,6 +27,10 @@ cleanup() {
   fi
   kill "$weston_pid" 2>/dev/null || true
   wait "$weston_pid" 2>/dev/null || true
+  if [[ -n "$portal_pid" ]]; then
+    kill "$portal_pid" 2>/dev/null || true
+    wait "$portal_pid" 2>/dev/null || true
+  fi
   if [[ -n "$test_helper" ]]; then
     rm -f -- "$test_helper"
   fi
@@ -65,6 +70,23 @@ C
   test_helper="$helper_path"
   install -m 755 "$test_dir/github-app-host-spawn" "$test_helper"
   echo 'Installed the test-only host-spawn stub in the runner checkout.'
+
+  # Glycin starts its image loader through the Flatpak sub-sandbox portal.
+  /app/libexec/flatpak-portal >"$test_dir/flatpak-portal.log" 2>&1 &
+  portal_pid=$!
+  if ! gdbus wait --session --timeout=10 org.freedesktop.portal.Flatpak; then
+    fail 'The Flatpak sub-sandbox portal did not start.'
+  fi
+  # Expand the runtime directory from the environment inside the Flatpak.
+  # shellcheck disable=SC2016
+  if timeout 10s flatpak run --user --command=sh "$app_ref" -c '
+    env -i XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" flatpak-spawn --sandbox \
+      --watch-bus --directory=/ /usr/bin/test -r /.flatpak-info
+  '; then
+    echo 'The Flatpak sub-sandbox probe passed.'
+  else
+    echo 'The Flatpak sub-sandbox probe failed.' >&2
+  fi
 fi
 
 deadline=$((SECONDS + 10))
