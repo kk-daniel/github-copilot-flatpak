@@ -1,46 +1,33 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-spawn=/usr/bin/flatpak-spawn
-entrypoint=${0##*/}
-
 fail() {
   printf 'github-app-host-spawn: %s\n' "$1" >&2
   exit 2
 }
 
-if [[ $entrypoint == flatpak-spawn ]]; then
-  args=("$@")
-else
-  [[ $# == 1 && $1 == --flatpak-spawn ]] || fail 'expected --flatpak-spawn'
-  invocation=${GITHUB_APP_FLATPAK_INVOCATION:-}
-  [[ -n $invocation ]] || fail 'GITHUB_APP_FLATPAK_INVOCATION is required'
+[[ $# == 1 && $1 == --flatpak-spawn ]] || fail 'expected --flatpak-spawn'
+invocation=${GITHUB_APP_FLATPAK_INVOCATION:-}
+[[ -n $invocation ]] || fail 'GITHUB_APP_FLATPAK_INVOCATION is required'
 
-  args=()
-  while LC_ALL=C IFS= read -r -d '' arg; do
-    args+=("$arg")
-  done < "$invocation"
-  [[ -z $arg ]] || fail 'expected NUL-terminated invocation arguments'
-  unset GITHUB_APP_FLATPAK_INVOCATION
-fi
+args=()
+while LC_ALL=C IFS= read -r -d '' arg; do
+  args+=("$arg")
+done < "$invocation"
+[[ -z $arg ]] || fail 'expected NUL-terminated invocation arguments'
+unset GITHUB_APP_FLATPAK_INVOCATION
 
 # Copilot puts its own helper between the Flatpak options and the command.
-# Its PTY and shell probe also send this form to flatpak-spawn via PATH.
+[[ ${args[0]-} == --host ]] || fail 'expected a Flatpak host helper invocation'
 options=()
-if [[ ${args[0]-} == --host ]]; then
-  for arg in "${args[@]}"; do
-    [[ $arg == -* && $arg != -- ]] || break
-    options+=("$arg")
-  done
-fi
+for arg in "${args[@]}"; do
+  [[ $arg == -* && $arg != -- ]] || break
+  options+=("$arg")
+done
 
 separator=${#options[@]}
 helper=${args[separator + 1]-}
-if [[ ${args[0]-} != --host || ${args[separator]-} != -- ||
-      $helper != /* || ${helper##*/} != github-app-host-spawn ]]; then
-  if [[ $entrypoint == flatpak-spawn ]]; then
-    exec "$spawn" "$@"
-  fi
+if [[ ${args[separator]-} != -- || $helper != /* || ${helper##*/} != github-app-host-spawn ]]; then
   fail 'expected a Flatpak host helper invocation'
 fi
 set -- "${args[@]:separator + 2}"
@@ -58,4 +45,4 @@ case ${1-} in
   --exec|--preserve-descendants) shift ;;
 esac
 [[ ${1-} == -- && -n ${2-} ]] || fail 'missing command or unsupported helper arguments'
-exec "$spawn" "${options[@]}" "$@"
+exec /usr/bin/flatpak-spawn "${options[@]}" "$@"

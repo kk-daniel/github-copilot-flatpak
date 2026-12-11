@@ -70,7 +70,6 @@ modules:
       - install -Dm755 copilot.sh /app/bin/github-copilot
       - install -Dm755 apply_extra /app/bin/apply_extra
       - install -Dm755 github-app-host-spawn /app/bin/github-app-host-spawn
-      - ln -s github-app-host-spawn /app/bin/flatpak-spawn
       - install -Dm644 ${FLATPAK_ID}.metainfo.xml -t /app/share/metainfo
       - install -Dm644 ${FLATPAK_ID}.desktop -t /app/share/applications
       - install -Dm644 ${FLATPAK_ID}-url-handler.desktop -t /app/share/applications

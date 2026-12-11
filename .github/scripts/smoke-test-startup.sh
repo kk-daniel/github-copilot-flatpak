@@ -53,8 +53,8 @@ if ! gdbus wait --session --timeout=10 org.freedesktop.portal.Flatpak; then
   fail 'The Flatpak sub-sandbox portal did not start.'
 fi
 
-# Compare both Copilot invocation forms with the stock tool in the same
-# sandbox. A default installation must reject the request with the same error.
+# Compare the helper and Copilot's direct request with the stock tool in the
+# same sandbox. A default installation must reject both with the same error.
 if ! timeout 15s flatpak run --user --command=bash "$app_ref" -s \
   >"$test_dir/host-spawn.log" 2>&1 <<'BASH'
 set -euo pipefail
@@ -63,7 +63,10 @@ trap 'rm -rf "$work"' EXIT
 helper=/app/extra/copilot/bin/github-app-host-spawn
 options=(--host --watch-bus --unset-env=FLATPAK_ID --directory=/)
 host_command=(/usr/bin/true)
-[[ $(type -P flatpak-spawn) == /app/bin/flatpak-spawn ]]
+if [[ $(type -P flatpak-spawn) != /usr/bin/flatpak-spawn ]]; then
+  echo 'Expected flatpak-spawn from the Flatpak runtime.' >&2
+  exit 1
+fi
 printf 'TEST_VALUE=with spaces\nsecond line\0' >"$work/env"
 copilot_args=("${options[@]}" -- "$helper" --env-file "$work/env" \
   --preserve-descendants -- "${host_command[@]}")
