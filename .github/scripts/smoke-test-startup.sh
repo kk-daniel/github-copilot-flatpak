@@ -79,14 +79,13 @@ C
   fi
   # Expand the runtime directory from the environment inside the Flatpak.
   # shellcheck disable=SC2016
-  if timeout 10s flatpak run --user --command=sh "$app_ref" -c '
+  if ! timeout 10s flatpak run --user --command=sh "$app_ref" -c '
     env -i XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" flatpak-spawn --sandbox \
       --watch-bus --directory=/ /usr/bin/test -r /.flatpak-info
   '; then
-    echo 'The Flatpak sub-sandbox probe passed.'
-  else
-    echo 'The Flatpak sub-sandbox probe failed.' >&2
+    fail 'The Flatpak sub-sandbox probe failed.'
   fi
+  echo 'The Flatpak sub-sandbox probe passed.'
 fi
 
 deadline=$((SECONDS + 10))
