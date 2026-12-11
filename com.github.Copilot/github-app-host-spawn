@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+spawn=/usr/bin/flatpak-spawn
+entrypoint=${0##*/}
+
+fail() {
+  printf 'github-app-host-spawn: %s\n' "$1" >&2
+  exit 2
+}
+
+if [[ $entrypoint == flatpak-spawn ]]; then
+  args=("$@")
+else
+  [[ $# == 1 && $1 == --flatpak-spawn ]] || fail 'expected --flatpak-spawn'
+  invocation=${GITHUB_APP_FLATPAK_INVOCATION:-}
+  [[ -n $invocation ]] || fail 'GITHUB_APP_FLATPAK_INVOCATION is required'
+
+  args=()
+  while LC_ALL=C IFS= read -r -d '' arg; do
+    args+=("$arg")
+  done < "$invocation"
+  [[ -z $arg ]] || fail 'expected NUL-terminated invocation arguments'
+  unset GITHUB_APP_FLATPAK_INVOCATION
+fi
+
+# Copilot puts its own helper between the Flatpak options and the command.
+# Its PTY and shell probe also send this form to flatpak-spawn via PATH.
+options=()
+if [[ ${args[0]-} == --host ]]; then
+  for arg in "${args[@]}"; do
+    [[ $arg == -* && $arg != -- ]] || break
+    options+=("$arg")
+  done
+fi
+
+separator=${#options[@]}
+helper=${args[separator + 1]-}
+if [[ ${args[0]-} != --host || ${args[separator]-} != -- ||
+      $helper != /* || ${helper##*/} != github-app-host-spawn ]]; then
+  if [[ $entrypoint == flatpak-spawn ]]; then
+    exec "$spawn" "$@"
+  fi
+  fail 'expected a Flatpak host helper invocation'
+fi
+set -- "${args[@]:separator + 2}"
+
+if [[ ${1-} == --env-file ]]; then
+  [[ -n ${2-} ]] || fail '--env-file requires a path'
+  # Flatpak reads the file inside the sandbox and keeps its values out of argv.
+  exec {env_fd}<"$2" || fail 'could not open environment file'
+  options+=("--env-fd=$env_fd")
+  shift 2
+fi
+
+# The outer --watch-bus option carries Copilot's lifetime choice.
+case ${1-} in
+  --exec|--preserve-descendants) shift ;;
+esac
+[[ ${1-} == -- && -n ${2-} ]] || fail 'missing command or unsupported helper arguments'
+exec "$spawn" "${options[@]}" "$@"
