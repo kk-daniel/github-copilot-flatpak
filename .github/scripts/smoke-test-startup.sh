@@ -53,6 +53,47 @@ if ! gdbus wait --session --timeout=10 org.freedesktop.portal.Flatpak; then
   fail 'The Flatpak sub-sandbox portal did not start.'
 fi
 
+# Compare both Copilot invocation forms with the stock tool in the same
+# sandbox. A default installation must reject the request with the same error.
+if ! timeout 15s flatpak run --user --command=bash "$app_ref" -s \
+  >"$test_dir/host-spawn.log" 2>&1 <<'BASH'
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+helper=/app/extra/copilot/bin/github-app-host-spawn
+options=(--host --watch-bus --unset-env=FLATPAK_ID --directory=/)
+host_command=(/usr/bin/true)
+[[ $(type -P flatpak-spawn) == /app/bin/flatpak-spawn ]]
+printf 'TEST_VALUE=with spaces\nsecond line\0' >"$work/env"
+copilot_args=("${options[@]}" -- "$helper" --env-file "$work/env" \
+  --preserve-descendants -- "${host_command[@]}")
+printf '%s\0' "${copilot_args[@]}" >"$work/invocation"
+
+expected=0
+/usr/bin/flatpak-spawn "${options[@]}" --env-fd=3 -- "${host_command[@]}" \
+  3<"$work/env" >"$work/expected.out" 2>"$work/expected.err" || expected=$?
+cat "$work/expected.err"
+[[ $expected -ne 0 ]]
+grep -qF org.freedesktop.Flatpak "$work/expected.err"
+
+probe() {
+  local status=0
+  "$@" >"$work/actual.out" 2>"$work/actual.err" || status=$?
+  if [[ $status -ne $expected ]] || ! cmp "$work/expected.out" "$work/actual.out" ||
+     ! cmp "$work/expected.err" "$work/actual.err"; then
+    printf 'Host spawn returned %s, expected %s\n' "$status" "$expected" >&2
+    cat "$work/actual.err" >&2
+    return 1
+  fi
+}
+probe env GITHUB_APP_FLATPAK_INVOCATION="$work/invocation" "$helper" --flatpak-spawn
+probe flatpak-spawn "${copilot_args[@]}"
+BASH
+then
+  fail 'The host-spawn helper did not preserve the stock Flatpak denial.'
+fi
+cat "$test_dir/host-spawn.log"
+
 deadline=$((SECONDS + 10))
 until [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; do
   if (( SECONDS >= deadline )) || ! kill -0 "$weston_pid" 2>/dev/null; then
@@ -85,6 +126,7 @@ while (( SECONDS < deadline )); do
     /\[(view|surface) is not mapped!\]/ { window = 0 }
     END { exit !(mapped || window) }
   ' "$test_dir/scene" && kill -0 "$app_pid" 2>/dev/null; then
+    grep -m1 -F 'Could not read the host login shell' "$test_dir/copilot.log" || true
     echo 'GitHub Copilot opened a Wayland window.'
     exit 0
   fi

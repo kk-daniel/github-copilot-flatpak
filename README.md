@@ -123,6 +123,19 @@ settings there, inside the app's persisted config directory:
 flatpak run --command=git com.github.Copilot config --global user.email you@example.com
 ```
 
+### Host commands
+
+Copilot can open its window under the default Flatpak permissions. Requests
+to run a command on the host return Flatpak's permission error until you
+explicitly grant the app access to `org.freedesktop.Flatpak`:
+
+```sh
+flatpak override --user --talk-name=org.freedesktop.Flatpak com.github.Copilot
+```
+
+With this grant, Copilot can run commands with your normal host user privileges.
+Revoke it with `--no-talk-name=org.freedesktop.Flatpak` and restart the app.
+
 ### Login keyring
 
 The app is granted no keyring at all — neither

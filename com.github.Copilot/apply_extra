@@ -74,6 +74,9 @@ if [ ! -f "$payload/lib/GitHub Copilot/app-extensions/catalog.json" ]; then
   exit 1
 fi
 
+# Copilot stages this helper from beside its executable at startup.
+install -m 755 /app/bin/github-app-host-spawn "$payload/bin/github-app-host-spawn"
+
 # The .deb ships libonnxruntime.so under its unversioned name only, while its
 # SONAME -- and the DT_NEEDED entry of libfoundry_local.so next to it -- is
 # libonnxruntime.so.1. libfoundry_local.so searches its RUNPATH, $ORIGIN, for

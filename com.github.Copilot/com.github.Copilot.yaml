@@ -69,6 +69,9 @@ modules:
     build-commands:
       - install -Dm755 copilot.sh /app/bin/github-copilot
       - install -Dm755 apply_extra /app/bin/apply_extra
+      - cc -O2 -Wall -Wextra -Werror github-app-host-spawn.c -o github-app-host-spawn $(pkg-config --cflags --libs glib-2.0)
+      - install -Dm755 github-app-host-spawn /app/bin/github-app-host-spawn
+      - ln -s github-app-host-spawn /app/bin/flatpak-spawn
       - install -Dm644 ${FLATPAK_ID}.metainfo.xml -t /app/share/metainfo
       - install -Dm644 ${FLATPAK_ID}.desktop -t /app/share/applications
       - install -Dm644 ${FLATPAK_ID}-url-handler.desktop -t /app/share/applications
@@ -101,6 +104,8 @@ modules:
         size: 429817842
       - type: file
         path: apply_extra
+      - type: file
+        path: github-app-host-spawn.c
       - type: file
         path: copilot.sh
       - type: file
