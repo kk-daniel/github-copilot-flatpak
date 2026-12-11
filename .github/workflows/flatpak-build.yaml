@@ -290,6 +290,11 @@ jobs:
 
           [ "$fail" -eq 0 ] && echo "Payload layout OK"
           exit "$fail"
+      - name: Smoke test startup
+        timeout-minutes: 2
+        env:
+          BRANCH: ${{ steps.clean-branch-name.outputs.branch }}
+        run: dbus-run-session -- bash .github/scripts/smoke-test-startup.sh "${APP_ID}//${BRANCH}"
       - name: Upload bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
