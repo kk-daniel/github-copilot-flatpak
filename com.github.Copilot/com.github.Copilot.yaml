@@ -91,15 +91,15 @@ modules:
       - type: extra-data
         filename: copilot-x64.deb
         only-arches: [x86_64]
-        url: https://github.com/github/app/releases/download/v1.7.0/GitHub-Copilot-linux-x64.deb
-        sha256: aabaabfda84c065174be5f8cfdfd6be89af8a676868cad4e5750989dd1c26beb
-        size: 475090688
+        url: https://github.com/github/app/releases/download/v1.8.0/GitHub-Copilot-linux-x64.deb
+        sha256: 0e0730cd7a87a6c65cbc7489225fcfccc1b619b17d5b7fdbefeaa30c9ad50f6e
+        size: 479311194
       - type: extra-data
         filename: copilot-arm64.deb
         only-arches: [aarch64]
-        url: https://github.com/github/app/releases/download/v1.7.0/GitHub-Copilot-linux-arm64.deb
-        sha256: 17ad22431d6664d5a87fc238d8bb123ddec5f85a993f1e2dec976c3b1ac1a6a8
-        size: 429817842
+        url: https://github.com/github/app/releases/download/v1.8.0/GitHub-Copilot-linux-arm64.deb
+        sha256: 348618d0e508247b65bf2c5b99ee0e30645585ae04ceb15386daa92728ef09a4
+        size: 434951664
       - type: file
         path: apply_extra
       - type: file
