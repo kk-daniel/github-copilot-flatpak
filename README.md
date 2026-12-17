@@ -235,7 +235,15 @@ OSTree repository for GitHub Pages, and release bundles are attached per
 architecture (`com.github.Copilot-x86_64.flatpak`,
 `com.github.Copilot-aarch64.flatpak`).
 
-It expects:
+The build job builds against the GNOME SDK that the
+`flatpak-github-actions:gnome-51` image ships, not Flathub's latest. It masks
+`org.gnome.Sdk`, its locale and the GL and codecs extensions before
+`flatpak-builder` runs, because updating them fails on AWS-hosted runners: the
+kernel there cannot rename the image's overlayfs-layered deployment and returns
+`Invalid cross-device link`. A newer SDK reaches the build once the image is
+rebuilt.
+
+The workflow expects:
 
 - variables `GPG_KEY_ID`, `GPG_KEY_GREP`, and `APP_CLIENT_ID`
 - secrets `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`, and `APP_PRIVATE_KEY`
